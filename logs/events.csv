@@ -1,0 +1,10 @@
+1,PlaceOrder,3,Sell,99.28,7
+2,PlaceOrder,3,Sell,98.15,4
+3,PlaceOrder,3,Sell,98.79,18
+4,PlaceOrder,3,Buy,100.75,4
+5,PlaceOrder,2,Buy,96.55,7
+6,PlaceOrder,3,Buy,95.38,8
+7,PlaceOrder,1,Buy,100.41,14
+8,PlaceOrder,2,Sell,97.86,17
+9,PlaceOrder,1,Buy,102.37,9
+10,PlaceOrder,1,Sell,101.56,18

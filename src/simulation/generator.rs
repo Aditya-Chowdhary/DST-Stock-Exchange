@@ -1,5 +1,6 @@
 use super::event::Event;
 use crate::exchange::order::{Order, OrderType, Side};
+use crate::utils::event_logger::EventLogger;
 use rand::Rng;
 use rand::SeedableRng;
 use rand_chacha::ChaCha8Rng;
@@ -49,7 +50,21 @@ impl TraderGenerator {
     }
 
     /// Deterministically generate a full batch of events
-    pub fn generate_events(&mut self, count: usize) -> Vec<Event> {
-        (0..count).map(|_| self.next_event()).collect()
+    pub fn generate_and_log_events(
+        &mut self,
+        count: usize,
+        log_path: &str,
+    ) -> anyhow::Result<Vec<Event>> {
+        let mut logger = EventLogger::new(log_path)?;
+        let mut events = Vec::with_capacity(count);
+
+        for _ in 0..count {
+            let event = self.next_event();
+            logger.log_event(self.tick, &event)?;
+            events.push(event);
+        }
+
+        logger.flush()?;
+        Ok(events)
     }
 }

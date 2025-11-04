@@ -42,29 +42,17 @@ impl ExchangeState {
     }
 
     pub fn apply_trade(&mut self, trade: &Trade) {
-        // For Phase1 we assume buy.trader_id == buy_order_id etc. Simplify mapping.
-        let buy_tid = trade.buy_order_id;
-        let sell_tid = trade.sell_order_id;
-        let qty = trade.quantity as f64;
-        let price = trade.price;
-
         let trade_price_cents = (trade.price * 100.0).round() as i64;
         let trade_value_cents = trade_price_cents * trade.quantity as i64;
 
-        let (low_id, high_id) = if trade.buy_order_id < trade.sell_order_id {
-            (trade.buy_order_id, trade.sell_order_id)
-        } else {
-            (trade.sell_order_id, trade.buy_order_id)
-        };
-
         // Deduct cash from buyer, add stock
-        if let Some(buyer) = self.accounts.get_mut(&buy_tid) {
+        if let Some(buyer) = self.accounts.get_mut(&trade.buy_trader_id) {
             buyer.cash_balance -= trade_value_cents;
             buyer.stock_balance += trade.quantity;
         }
 
         // Add cash to seller, deduct stock
-        if let Some(seller) = self.accounts.get_mut(&sell_tid) {
+        if let Some(seller) = self.accounts.get_mut(&&trade.sell_trader_id) {
             seller.cash_balance += trade_value_cents;
             if seller.stock_balance >= trade.quantity {
                 seller.stock_balance -= trade.quantity;

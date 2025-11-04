@@ -50,11 +50,11 @@ fn main() -> anyhow::Result<()> {
 
     // Create deterministic trader generator
     let mut generator = TraderGenerator::new(config.seed, config.num_traders);
-    let events = generator.generate_events(config.num_events);
+    let events = generator.generate_and_log_events(config.num_events, config.event_log);
 
     // Run deterministic simulation
     let mut scheduler = Scheduler::new(engine);
-    scheduler.run(events);
+    scheduler.run(events?);
 
     // Print results
     scheduler.engine.state.order_book.pretty_print();

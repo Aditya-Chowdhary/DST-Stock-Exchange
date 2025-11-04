@@ -41,6 +41,13 @@ impl<'a> MatchingEngine<'a> {
                     let mut buy = buy_opt.unwrap();
                     let mut sell = sell_opt.unwrap();
 
+                    if buy.trader_id == sell.trader_id {
+                        // Reinsert to preserve book integrity
+                        self.state.order_book.insert(buy);
+                        self.state.order_book.insert(sell);
+                        break;
+                    }
+
                     // Decide trade qty
                     let trade_qty = std::cmp::min(buy.quantity, sell.quantity);
                     // Price: use aggressor price (here, buy's price if buy placed last; simple rule: use sell.price)
@@ -50,9 +57,11 @@ impl<'a> MatchingEngine<'a> {
                     let trade = Trade {
                         buy_order_id: buy.id,
                         sell_order_id: sell.id,
+                        buy_trader_id: buy.trader_id,
+                        sell_trader_id: sell.trader_id,
                         price: trade_price,
                         quantity: trade_qty,
-                        timestamp: self.next_trade_ts,
+                        timestamp: self.state.current_time(),
                     };
                     self.next_trade_ts += 1;
 
