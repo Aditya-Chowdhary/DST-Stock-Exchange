@@ -9,3 +9,5 @@ csv = "1.1"
 chrono = { version = "0.4", features = ["alloc"] }
 ordered-float = "5.1.0"
 anyhow = "1.0.100"
+rand = "0.8"
+rand_chacha = "0.3"

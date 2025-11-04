@@ -1,0 +1,11 @@
+tick_ms,total_orders,trades_executed,state_signature
+1,1,0,trades:0 cash_cents:3000000.00
+2,2,0,trades:0 cash_cents:3000000.00
+3,3,0,trades:0 cash_cents:3000000.00
+4,2,1,trades:1 cash_cents:3000392.60
+5,3,1,trades:1 cash_cents:3000392.60
+6,4,1,trades:1 cash_cents:3000392.60
+7,4,2,trades:2 cash_cents:3001775.66
+8,5,2,trades:2 cash_cents:3001775.66
+9,5,3,trades:3 cash_cents:3001775.66
+10,6,3,trades:3 cash_cents:3001775.66

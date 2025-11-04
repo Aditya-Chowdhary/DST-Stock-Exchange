@@ -1,7 +1,6 @@
 use crate::exchange::order::{Order, Trade};
 use crate::exchange::state::ExchangeState;
 use crate::utils::logger::Logger;
-use chrono::Utc;
 
 pub struct MatchingEngine<'a> {
     pub state: &'a mut ExchangeState,
@@ -77,8 +76,5 @@ impl<'a> MatchingEngine<'a> {
                 _ => break,
             }
         }
-        let _ = self
-            .logger
-            .snapshot(&self.state, Utc::now().timestamp_millis() as u128);
     }
 }

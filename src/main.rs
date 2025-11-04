@@ -1,53 +1,64 @@
 mod exchange;
+mod simulation;
 mod utils;
 
-use exchange::{matching_engine::MatchingEngine, order::Order, order::Side, state::ExchangeState};
+use exchange::{matching_engine::MatchingEngine, state::ExchangeState};
+use simulation::{generator::TraderGenerator, scheduler::Scheduler};
 use std::fs;
 use utils::logger::Logger;
 
+struct SimulationConfig {
+    seed: u64,
+    num_traders: u64,
+    num_events: usize,
+    initial_cash: f64,
+    initial_stock: u32,
+    trades_log: &'static str,
+    snapshot_log: &'static str,
+    event_log: &'static str,
+}
+
+impl Default for SimulationConfig {
+    fn default() -> Self {
+        SimulationConfig {
+            seed: 42,
+            num_traders: 3,
+            num_events: 10,
+            initial_cash: 1_000_000.0,
+            initial_stock: 1000,
+            trades_log: "logs/trades.csv",
+            snapshot_log: "logs/snapshots.csv",
+            event_log: "logs/events.csv",
+        }
+    }
+}
+
 fn main() -> anyhow::Result<()> {
-    // Create logs directory
+    let config = SimulationConfig::default();
+
     fs::create_dir_all("logs")?;
 
-    // Initialize exchange state with two sample accounts
+    // Initialize exchange state and accounts
     let mut state = ExchangeState::new();
-    state.create_account(1, 1_000_000.0, 1000);
-    state.create_account(2, 1_000_000.0, 1000);
-    state.create_account(3, 1_000_000.0, 1000);
+    for id in 1..=config.num_traders {
+        state.create_account(id, config.initial_cash, config.initial_stock);
+    }
 
-    // Logger
-    let mut logger = Logger::new("logs/simulation_trades.csv", "logs/simulation_snapshot.csv")?;
-
-    // Matching engine
+    // Logger and engine
+    let mut logger = Logger::new(config.trades_log, config.snapshot_log)?;
     let mut engine = MatchingEngine::new(&mut state, &mut logger);
 
-    // Deterministic test orders (hardcoded order of events)
-    // Note: timestamps are simulated monotonically
-    let time = 1u64;
+    // Create deterministic trader generator
+    let mut generator = TraderGenerator::new(config.seed, config.num_traders);
+    let events = generator.generate_events(config.num_events);
 
-    // Normal trading warmup
-    let orders = vec![
-        Order::limit(1, Side::Buy, 100.0, 10, time),
-        Order::limit(2, Side::Sell, 101.0, 8, time + 1),
-        Order::limit(3, Side::Buy, 101.0, 5, time + 2),
-        Order::limit(2, Side::Sell, 100.0, 7, time + 3),
-    ];
+    // Run deterministic simulation
+    let mut scheduler = Scheduler::new(engine);
+    scheduler.run(events);
 
-    for o in orders {
-        engine.process_order(o);
-        engine.flush_matches(); // process matching immediately
-    }
-
-    // Print final summary
-    println!("Final order book:");
-    engine.state.order_book.pretty_print();
-
-    println!("Trades executed:");
-    for t in &engine.state.trades {
-        println!("{:?}", t);
-    }
-
-    engine.state.print_accounts();
+    // Print results
+    scheduler.engine.state.order_book.pretty_print();
+    scheduler.engine.state.print_accounts();
 
     Ok(())
 }

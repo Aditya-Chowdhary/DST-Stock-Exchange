@@ -1,10 +1,10 @@
 use crate::exchange::order::Trade;
 use crate::exchange::state::ExchangeState;
+use anyhow::Result;
 use csv::Writer;
+use serde::Serialize;
 use std::fs::File;
 use std::io::BufWriter;
-use serde::Serialize;
-use anyhow::Result;
 
 pub struct Logger {
     trades_writer: Writer<BufWriter<File>>,
@@ -22,6 +22,7 @@ struct TradeRecord {
 
 #[derive(Serialize)]
 struct SnapshotRecord {
+    /// Simulation time (deterministic tick count)
     tick_ms: u128,
     total_orders: usize,
     trades_executed: usize,
@@ -32,9 +33,14 @@ impl Logger {
     pub fn new(trades_path: &str, snapshot_path: &str) -> Result<Self> {
         let trades_file = File::create(trades_path)?;
         let snapshot_file = File::create(snapshot_path)?;
+
         let trades_writer = Writer::from_writer(BufWriter::new(trades_file));
         let snapshot_writer = Writer::from_writer(BufWriter::new(snapshot_file));
-        Ok(Logger { trades_writer, snapshot_writer })
+
+        Ok(Logger {
+            trades_writer,
+            snapshot_writer,
+        })
     }
 
     pub fn log_trade(&mut self, t: &Trade) -> Result<()> {
@@ -53,8 +59,18 @@ impl Logger {
     pub fn snapshot(&mut self, state: &ExchangeState, tick_ms: u128) -> Result<()> {
         let rec = SnapshotRecord {
             tick_ms,
-            total_orders: state.order_book.bids.values().map(|q| q.len()).sum::<usize>() +
-                          state.order_book.asks.values().map(|q| q.len()).sum::<usize>(),
+            total_orders: state
+                .order_book
+                .bids
+                .values()
+                .map(|q| q.len())
+                .sum::<usize>()
+                + state
+                    .order_book
+                    .asks
+                    .values()
+                    .map(|q| q.len())
+                    .sum::<usize>(),
             trades_executed: state.trades.len(),
             state_signature: state.state_signature(),
         };
