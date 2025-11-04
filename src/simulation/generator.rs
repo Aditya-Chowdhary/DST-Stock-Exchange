@@ -60,7 +60,7 @@ impl TraderGenerator {
 
         for _ in 0..count {
             let event = self.next_event();
-            logger.log_event(self.tick, &event)?;
+            logger.log_event(self.tick, &event, None)?;
             events.push(event);
         }
 

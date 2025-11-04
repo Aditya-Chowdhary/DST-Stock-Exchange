@@ -22,8 +22,8 @@ impl Default for SimulationConfig {
     fn default() -> Self {
         SimulationConfig {
             seed: 42,
-            num_traders: 3,
-            num_events: 10,
+            num_traders: 10,
+            num_events: 200,
             initial_cash: 1_000_000.0,
             initial_stock: 1000,
             trades_log: "logs/trades.csv",
@@ -53,7 +53,7 @@ fn main() -> anyhow::Result<()> {
     let events = generator.generate_and_log_events(config.num_events, config.event_log);
 
     // Run deterministic simulation
-    let mut scheduler = Scheduler::new(engine);
+    let mut scheduler = Scheduler::new(engine, config.seed, config.event_log)?;
     scheduler.run(events?);
 
     // Print results

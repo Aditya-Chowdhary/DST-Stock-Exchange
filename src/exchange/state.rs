@@ -25,6 +25,7 @@ pub struct ExchangeState {
     pub order_book: OrderBook,
     pub trades: Vec<Trade>,
     pub time: u64,
+    pub initial_total_cash: i64,
 }
 
 impl ExchangeState {
@@ -34,11 +35,21 @@ impl ExchangeState {
             order_book: OrderBook::new(),
             trades: Vec::new(),
             time: 0,
+            initial_total_cash: 0,
         }
     }
 
     pub fn create_account(&mut self, id: u64, cash: f64, stock: u32) {
-        self.accounts.insert(id, Account::new(id, cash, stock));
+        let cash_cents = (cash * 100.0).round() as i64;
+        self.initial_total_cash += cash_cents;
+        self.accounts.insert(
+            id,
+            Account {
+                id,
+                cash_balance: cash_cents,
+                stock_balance: stock,
+            },
+        );
     }
 
     pub fn apply_trade(&mut self, trade: &Trade) {
