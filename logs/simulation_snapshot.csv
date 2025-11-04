@@ -1,0 +1,5 @@
+tick_ms,total_orders,trades_executed,state_signature
+1762289543482,1,0,trades:0 cash_sum:3000000.00
+1762289543482,2,0,trades:0 cash_sum:3000000.00
+1762289543483,2,1,trades:1 cash_sum:3000000.00
+1762289543483,2,2,trades:2 cash_sum:3000000.00
