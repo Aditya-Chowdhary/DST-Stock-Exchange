@@ -1,11 +1,10 @@
 use super::event::Event;
-use crate::exchange::{matching_engine::MatchingEngine, state::ExchangeState};
+use crate::exchange::matching_engine::MatchingEngine;
 use crate::simulation::{
     fault_injector::{FaultInjector, FaultType},
     verifier::Verifier,
 };
 use crate::utils::event_logger::EventLogger;
-use crate::utils::logger::Logger;
 use crate::utils::metrics::MetricsCollector;
 
 pub struct Scheduler<'a> {
@@ -55,14 +54,17 @@ impl<'a> Scheduler<'a> {
             match fault {
                 FaultType::Drop(_) => {
                     println!("Tick {}: DROPPED event", tick);
+                    self.fault_counter += 1;
                     continue;
                 }
                 FaultType::Duplicate(_) => {
                     println!("Tick {}: DUPLICATED event", tick);
+                    self.fault_counter += 1;
                     self.process_event(event);
                 }
                 FaultType::Freeze(remaining) => {
                     println!("Tick {}: FREEZE active for {} more ticks", tick, remaining);
+                    self.fault_counter += 1;
                     continue;
                 }
                 FaultType::None => {}

@@ -1,4 +1,4 @@
-use crate::exchange::order::{Order, OrderType, Side};
+use crate::exchange::order::Order;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

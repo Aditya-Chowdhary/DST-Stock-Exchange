@@ -11,32 +11,6 @@ use simulation::{generator::TraderGenerator, scheduler::Scheduler};
 use std::fs;
 use utils::{logger::Logger, plotter::plot_metrics};
 
-struct SimulationConfig {
-    seed: u64,
-    num_traders: u64,
-    num_events: usize,
-    initial_cash: f64,
-    initial_stock: u32,
-    trades_log: &'static str,
-    snapshot_log: &'static str,
-    event_log: &'static str,
-}
-
-impl Default for SimulationConfig {
-    fn default() -> Self {
-        SimulationConfig {
-            seed: 42,
-            num_traders: 10,
-            num_events: 200,
-            initial_cash: 1_000_000.0,
-            initial_stock: 1000,
-            trades_log: "logs/trades.csv",
-            snapshot_log: "logs/snapshots.csv",
-            event_log: "logs/events.csv",
-        }
-    }
-}
-
 fn main() -> anyhow::Result<()> {
     let mut config = Config::parse();
     config.resolve_mode_defaults();
