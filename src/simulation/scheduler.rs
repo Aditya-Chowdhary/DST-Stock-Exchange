@@ -6,12 +6,15 @@ use crate::simulation::{
 };
 use crate::utils::event_logger::EventLogger;
 use crate::utils::logger::Logger;
+use crate::utils::metrics::MetricsCollector;
 
 pub struct Scheduler<'a> {
     pub engine: MatchingEngine<'a>,
     fault_injector: FaultInjector,
     verifier: Verifier,
     event_logger: EventLogger,
+    metrics: MetricsCollector,
+    fault_counter: usize,
 }
 
 impl<'a> Scheduler<'a> {
@@ -19,12 +22,25 @@ impl<'a> Scheduler<'a> {
         engine: MatchingEngine<'a>,
         seed: u64,
         event_log_path: &str,
+        p_drop: f64,
+        p_dup: f64,
+        p_freeze: f64,
+        freeze_duration: u64,
+        metrics_path: &str,
     ) -> anyhow::Result<Self> {
         Ok(Scheduler {
             engine,
-            fault_injector: FaultInjector::new(seed),
+            fault_injector: FaultInjector::new_with_config(
+                seed,
+                p_drop,
+                p_dup,
+                p_freeze,
+                freeze_duration,
+            ),
             verifier: Verifier::new(),
             event_logger: EventLogger::new(event_log_path)?,
+            metrics: MetricsCollector::new(metrics_path)?,
+            fault_counter: 0,
         })
     }
 
@@ -61,8 +77,13 @@ impl<'a> Scheduler<'a> {
 
             // Verify invariants after each tick
             self.verifier.check_invariants(&self.engine.state);
+
+            self.metrics
+                .record(tick, &self.engine.state, self.fault_counter)
+                .unwrap();
         }
         self.event_logger.flush().unwrap();
+        self.metrics.flush().unwrap();
 
         // Print final invariant summary
         if self.verifier.invariant_failures == 0 {

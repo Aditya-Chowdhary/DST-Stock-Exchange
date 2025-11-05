@@ -1,11 +1,15 @@
+mod config;
 mod exchange;
 mod simulation;
 mod utils;
 
+use clap::Parser;
+use config::Config;
+
 use exchange::{matching_engine::MatchingEngine, state::ExchangeState};
 use simulation::{generator::TraderGenerator, scheduler::Scheduler};
 use std::fs;
-use utils::logger::Logger;
+use utils::{logger::Logger, plotter::plot_metrics};
 
 struct SimulationConfig {
     seed: u64,
@@ -34,9 +38,16 @@ impl Default for SimulationConfig {
 }
 
 fn main() -> anyhow::Result<()> {
-    let config = SimulationConfig::default();
+    let mut config = Config::parse();
+    config.resolve_mode_defaults();
+    config.summary();
 
-    fs::create_dir_all("logs")?;
+    fs::create_dir_all(&config.log_dir)?;
+    let trades_log = format!("{}/trades.csv", config.log_dir);
+    let snapshot_log = format!("{}/snapshots.csv", config.log_dir);
+    let event_log = format!("{}/events.csv", config.log_dir);
+    let metric_log = format!("{}/metrics.csv", config.log_dir);
+    let plot_output = format!("{}/metrics.png", config.log_dir);
 
     // Initialize exchange state and accounts
     let mut state = ExchangeState::new();
@@ -45,20 +56,32 @@ fn main() -> anyhow::Result<()> {
     }
 
     // Logger and engine
-    let mut logger = Logger::new(config.trades_log, config.snapshot_log)?;
-    let mut engine = MatchingEngine::new(&mut state, &mut logger);
+    let mut logger = Logger::new(&trades_log, &snapshot_log)?;
+    let engine = MatchingEngine::new(&mut state, &mut logger);
 
     // Create deterministic trader generator
     let mut generator = TraderGenerator::new(config.seed, config.num_traders);
-    let events = generator.generate_and_log_events(config.num_events, config.event_log);
+    let events = generator.generate_and_log_events(config.num_events, &event_log);
 
     // Run deterministic simulation
-    let mut scheduler = Scheduler::new(engine, config.seed, config.event_log)?;
+    let mut scheduler = Scheduler::new(
+        engine,
+        config.seed,
+        &event_log,
+        config.p_drop.unwrap_or(0.0),
+        config.p_duplicate.unwrap_or(0.0),
+        config.p_freeze.unwrap_or(0.0),
+        config.freeze_duration.unwrap_or(0),
+        &metric_log,
+    )?;
     scheduler.run(events?);
 
     // Print results
     scheduler.engine.state.order_book.pretty_print();
     scheduler.engine.state.print_accounts();
+
+    plot_metrics(&metric_log, &plot_output)?;
+    println!("Metrics plot saved to {}", plot_output);
 
     Ok(())
 }

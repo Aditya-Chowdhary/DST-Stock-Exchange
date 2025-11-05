@@ -11,3 +11,5 @@ ordered-float = "5.1.0"
 anyhow = "1.0.100"
 rand = "0.8"
 rand_chacha = "0.3"
+clap = { version = "4.5", features = ["derive"] }
+plotters = "0.3"

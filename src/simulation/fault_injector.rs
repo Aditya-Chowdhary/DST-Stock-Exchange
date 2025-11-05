@@ -1,6 +1,6 @@
-use rand_chacha::ChaCha8Rng;
 use rand::{Rng, SeedableRng};
-use serde::{Serialize, Deserialize};
+use rand_chacha::ChaCha8Rng;
+use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum FaultType {
@@ -13,33 +13,47 @@ pub enum FaultType {
 
 pub struct FaultInjector {
     rng: ChaCha8Rng,
+    p_drop: f64,
+    p_dup: f64,
+    p_freeze: f64,
+    freeze_duration: u64,
     freeze_ticks_left: u64,
 }
 
 impl FaultInjector {
-    pub fn new(seed: u64) -> Self {
+    pub fn new_with_config(
+        seed: u64,
+        p_drop: f64,
+        p_dup: f64,
+        p_freeze: f64,
+        freeze_duration: u64,
+    ) -> Self {
         Self {
             rng: ChaCha8Rng::seed_from_u64(seed),
+            p_drop,
+            p_dup,
+            p_freeze,
+            freeze_duration,
             freeze_ticks_left: 0,
         }
     }
 
     pub fn inject(&mut self, tick: u64) -> FaultType {
-        // Already frozen
         if self.freeze_ticks_left > 0 {
             self.freeze_ticks_left -= 1;
             return FaultType::Freeze(self.freeze_ticks_left);
         }
 
         let roll: f64 = self.rng.r#gen();
-        match roll {
-            x if x < 0.01 => FaultType::Drop(roll),          // drop 1% of events
-            x if x < 0.02 => FaultType::Duplicate(roll),      // duplicate 1%
-            x if x < 0.025 => {                               // 0.5% chance of freeze
-                self.freeze_ticks_left = 3;
-                FaultType::Freeze(3)
-            }
-            _ => FaultType::None,
+        if roll < self.p_drop {
+            FaultType::Drop(roll)
+        } else if roll < self.p_drop + self.p_dup {
+            FaultType::Duplicate(roll)
+        } else if roll < self.p_drop + self.p_dup + self.p_freeze {
+            self.freeze_ticks_left = self.freeze_duration;
+            FaultType::Freeze(self.freeze_duration)
+        } else {
+            FaultType::None
         }
     }
 
